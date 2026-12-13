@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "rideit",
+    "slug": "ridemate-ai",
+    "scheme": "ridemate",
+    "version": "0.1.0",
+    "icon": "./assets/rideit-icon.png",
+    "plugins": [
+      "expo-router",
+      ["expo-image-picker", {
+        "photosPermission": "Allow rideit to select profile and vehicle photos.",
+        "cameraPermission": false,
+        "microphonePermission": false
+      }]
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/rideit-icon.png"
+    }
+  }
+}

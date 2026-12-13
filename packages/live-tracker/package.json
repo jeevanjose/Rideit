@@ -1,0 +1,18 @@
+{
+  "name": "@ridemate/live-tracker",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/index.tsx",
+  "types": "src/index.tsx",
+  "dependencies": {
+    "@ridemate/ui": "0.1.0"
+  },
+  "peerDependencies": {
+    "react": "19.3.0",
+    "react-native": "0.88.2"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "type": "module"
+}

@@ -1,0 +1,84 @@
+services:
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY: ${EXPO_PUBLIC_GOOGLE_MAPS_WEB_API_KEY:-}
+        EXPO_PUBLIC_GOOGLE_MAPS_WEB_MAP_ID: ${EXPO_PUBLIC_GOOGLE_MAPS_WEB_MAP_ID:-}
+    ports:
+      - "${RIDEMATE_WEB_BIND_IP:-127.0.0.1}:${RIDEMATE_WEB_PORT:-8080}:80"
+    depends_on:
+      bff:
+        condition: service_healthy
+        restart: true
+    networks: [app]
+
+  bff:
+    build:
+      context: .
+      target: backend
+    init: true
+    environment:
+      HOST: 0.0.0.0
+      PORT: "4000"
+      DATABASE_PATH: /data/ridemate.sqlite
+      REDIS_URL: redis://redis:6379
+      REDIS_PREFIX: ridemate-docker
+      MONGODB_URI: mongodb://mongo:27017
+      MONGODB_DATABASE: ridemate
+      ALERT_WEBHOOK_PROVIDER: ${ALERT_WEBHOOK_PROVIDER:-slack}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+      WEB_ORIGIN: ${WEB_ORIGIN:-}
+      SPONSOR_TITLE: ${SPONSOR_TITLE:-}
+      SPONSOR_DETAIL: ${SPONSOR_DETAIL:-}
+      GOOGLE_MAPS_SERVER_API_KEY: ${GOOGLE_MAPS_SERVER_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
+    depends_on:
+      redis:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    volumes:
+      - sqlite-data:/data
+    networks: [app, data]
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    volumes:
+      - redis-data:/data
+    networks: [data]
+
+  mongo:
+    image: mongo:8.0
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand({ ping: 1 }).ok ? 0 : 1)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 10s
+    volumes:
+      - mongo-data:/data/db
+    networks: [data]
+
+networks:
+  app:
+  data:
+    internal: true
+
+volumes:
+  sqlite-data:
+  redis-data:
+  mongo-data:

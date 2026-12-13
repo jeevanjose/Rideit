@@ -1,0 +1,25 @@
+{
+  "name": "@ridemate/bff",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../.env --watch src/index.ts",
+    "build": "tsc",
+    "admin:create": "node --env-file-if-exists=../../.env --env-file-if-exists=../../.env.admin-local src/bootstrap-admin.ts",
+    "typecheck": "tsc --noEmit",
+    "start": "node --env-file-if-exists=../../.env dist/index.js",
+    "test": "npm run build && node --test"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "mongodb": "^7.10.0",
+    "redis": "^6.4.0",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.3"
+  }
+}

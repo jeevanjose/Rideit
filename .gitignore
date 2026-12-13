@@ -1,0 +1,13 @@
+node_modules/
+.local/redis/
+.expo/
+dist/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+npm-debug.log*
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+

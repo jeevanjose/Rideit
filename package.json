@@ -1,0 +1,18 @@
+{
+  "name": "ridemate-ai",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:frontend": "npm run start -w @ridemate/mobile --",
+    "dev:web": "npm run web -w @ridemate/mobile",
+    "dev:backend": "npm run dev -w @ridemate/bff",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build:backend": "npm run build -w @ridemate/bff",
+    "build:web": "npm run build:web -w @ridemate/mobile"
+  }
+}
+

@@ -1,0 +1,12 @@
+.git
+.github
+**/node_modules
+**/dist
+**/.expo
+**/.env
+**/.env.*
+**/*.sqlite
+**/*.sqlite-wal
+**/*.sqlite-shm
+**/*.tsbuildinfo
+**/npm-debug.log*
