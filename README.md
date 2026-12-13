@@ -4,6 +4,73 @@ Share the Ride. Split the Cost. Travel Smarter.
 
 RideMate AI is an intercity carpooling project for Kerala. Use two local accounts to demonstrate the real request workflow, or choose **Explore sample rides** on sign-in to open the standalone demo with 15 sample rides.
 
+## What Rideit does
+
+Rideit helps drivers fill empty seats on trips they are already taking and helps passengers find affordable intercity travel. A passenger can join at a highway stop between the driver's origin and destination, see their estimated contribution in rupees, and follow the trip once the driver starts sharing location.
+
+| Role | What you can do |
+| --- | --- |
+| Passenger | Register with email or phone, set up a profile, search by pickup and drop-off, view driver and vehicle details, request seats, propose a fare, chat, cancel before boarding, track the trip, and leave a review. |
+| Driver | Save vehicles and photos, publish a route with stops, departure time, seats and luggage space, review requests and pickup points, accept or decline, validate boarding codes, share live location, and view simulated earnings. |
+| Administrator | Manage accounts and restrictions, reply to support tickets with optional issue photos, and view integration health, incidents, and alert delivery status. |
+
+### How a trip works
+
+1. A driver publishes a Kochi → Kozhikode trip with Thrissur as an intermediate stop.
+2. A passenger searches from Thrissur to Kozhikode. Rideit matches the stops in travel order and checks capacity on the requested legs.
+3. The driver reviews the pickup, drop-off and any fare bid. On acceptance, the BFF checks and reserves capacity inside a SQLite transaction. The passenger receives a private one-time boarding code. Cancelling before boarding releases the reservation.
+4. The driver checks the code and shares foreground GPS. The passenger can view the vehicle marker, share an expiring family link, and confirm drop-off. The app records SOS events and can show a route-deviation warning.
+5. After drop-off, both participants can review the trip. The wallet shows simulated settlement.
+
+**Fare estimate.** Rideit applies the same fraction to the estimated fuel and toll costs. The fraction is `(booked distance ÷ full route distance) × (booked seats ÷ (offered passenger seats + 1 driver seat))`. For example, with ₹800 fuel, ₹200 tolls, three offered seats and one booked seat over half the route, the estimate is **₹125** (₹100 fuel + ₹25 tolls). The backend uses Google road-leg distances when available and otherwise labels the distance as an estimate.
+
+## Technology stack
+
+| Layer | Technology and role |
+| --- | --- |
+| Languages | TypeScript and TSX for app and API code, SQL for SQLite schemas and triggers, JavaScript for tooling and tests, JSON for API payloads and configuration, and YAML for CI and Compose. |
+| Frontend | Expo, React Native, Expo Router, React Native StyleSheet and Expo vector icons. One app targets web, Android and iOS. |
+| Architecture | npm workspaces with Ride Search, Live Trip Tracker and Driver Wallet feature packages and a shared UI package. |
+| Backend | Node.js and Express in TypeScript. A dedicated Backend for Frontend (BFF) exposes JSON REST APIs and uses Socket.IO for live updates, with polling as a fallback. |
+| Maps and AI | Expo Location, Google Maps, Places and Routes for location and routing when configured. Gemini function calling powers the signed-in assistant through the BFF. |
+| CI and packaging | GitHub Actions runs type checks, workspace tests, builds, npm audit and a Compose smoke check. Docker and Nginx are optional for the local demo. |
+
+## Databases, caching and events
+
+| Service | What Rideit stores or uses it for | Where to inspect it |
+| --- | --- | --- |
+| **SQLite (relational SQL)** | Accounts, sessions, ride offers, requests, support tickets, audit records and durable event queues. Passwords are stored as salted scrypt hashes. | Open `apps/bff/ridemate.sqlite` with a SQLite viewer. Use `DATABASE_PATH` if overriding the database file. |
+| **MongoDB Atlas (NoSQL documents)** | `trip_positions` for GPS logs with 24-hour expiry and `trip_reviews` for passenger and driver ratings and comments. | Atlas → Data Explorer → `ridemate` → the relevant collection. Generate data by sharing GPS or reviewing a completed trip. |
+| **Redis (cache and event stream)** | A 15-second offer cache and the `<REDIS_PREFIX>:booking-changes` stream. Cache failures fall back to local reads. | Use a Redis client to run `XRANGE <REDIS_PREFIX>:booking-changes - + COUNT 10`, substituting your configured prefix. |
+
+**Change data capture.** SQLite triggers capture booking creation and state changes in the same transaction as the booking write. A worker forwards the records to Redis Streams with retries. Consumers can deduplicate by `eventId`. Socket.IO delivers updates to connected clients.
+
+**Production design.** The running demo uses SQLite. The [architecture diagrams](docs/architecture.md) describe a proposed PostgreSQL deployment with regional failover, plus a proposed Java SOAP adapter for transport-authority verification. See the [progress checklist](PROGRESS.md) for all ten hackathon evaluation areas.
+
+## REST API and assistant functions
+
+The local BFF listens on port `4000` by default. Send JSON for write requests. Protected endpoints use an `Authorization: Bearer <session-token>` header.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/health` | Check that the BFF responds |
+| POST | `/api/account/register`, `/api/account/login` | Create an account or sign in |
+| POST | `/api/account/recover` | Recover access using a recovery code |
+| GET / PATCH | `/api/account/me` | View or update your profile |
+| PATCH | `/api/account/password` | Change your password |
+| GET / POST | `/api/market/offers` | Find or publish rides |
+| GET / POST | `/api/market/requests` | List or create booking requests |
+| POST | `/api/market/requests/:id/action` | Process booking and trip actions, including acceptance, cancellation and boarding |
+| GET | `/api/market/requests/:id/route` | Get the route for an authorized trip |
+| POST | `/api/market/assistant` | Send a message to the ride assistant |
+| GET / POST | `/api/support/tickets` | List or raise support tickets |
+| POST | `/api/support/tickets/:id/replies` | Reply to a support ticket |
+| GET | `/api/admin/users`, `/api/admin/incidents` | View accounts or service incidents as an administrator |
+
+The Gemini assistant exposes three read-only tools. `find_rides` searches active offers, `my_requests` looks up the signed-in account's bookings or incoming requests, and `my_offers` checks its published rides and seat availability. The BFF checks account access before returning tool results.
+
+**Demo scope.** Driver verification, payments and wallet payouts are simulated. SOS records an in-app event. Live Gemini, Google Maps services, Atlas sync, Redis Streams and external webhooks depend on their respective configuration. Keep private values in ignored local environment files and use [.env.example](.env.example) and [the Expo environment example](apps/mobile/.env.example) as templates.
+
 ## Set up
 
 Use Node.js 24 LTS or a newer compatible release, npm, and Git. From this folder, install the workspace dependencies.
@@ -131,7 +198,7 @@ The API returns HTTP 200 with `{"status":"ok","service":"ridemate-bff"}`.
 - Open **Profile → RideMate activity** to check cache hits and MongoDB sync counts. These are measured since backend startup.
 - Set `SPONSOR_TITLE` and `SPONSOR_DETAIL` to show a managed sponsor card. Campaign billing requires a provider.
 - Configure a public provider-managed relay in `apps/mobile/.env` to enable the accepted-trip call button. Call routing requires a telephony provider. SOS records an in-app event and does not dispatch emergency services.
-- The route-corridor alert uses an approximate city-to-city corridor. The assistant still uses local demo responses.
+- The route-corridor alert uses an approximate city-to-city corridor. The standalone sample mode has demo assistant responses. The signed-in assistant uses Gemini when the backend key is configured.
 - The deployment and Java/SOAP verification diagrams are in [docs/architecture.md](docs/architecture.md).
 
 ## Verify
