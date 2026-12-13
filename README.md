@@ -93,7 +93,7 @@ Routes match ordered city stops. Selecting the route endpoints suggests intermed
 
 ### Expo Go
 
-On trusted Wi-Fi, copy the root .env.example to .env, set `HOST=0.0.0.0`, and restart the BFF. Restart Expo with `npm.cmd run dev:frontend -- --go --lan`. Android can scan in Expo Go. iOS uses the Camera app and requires the same Expo account in the CLI and Expo Go. Sign in on the PC with `npm.cmd exec -w @ridemate/mobile -- expo login`. [Expo device setup guide](https://docs.expo.dev/get-started/set-up-your-environment/)
+On trusted Wi-Fi, set `HOST=0.0.0.0` in the project-root `.env` and start or restart the BFF with `npm.cmd run dev:backend`. In a second terminal, run `npm.cmd run dev:mobile` to start Expo Go in LAN mode and show the QR code. Android can scan in Expo Go. iOS uses the Camera app and requires the same Expo account in the CLI and Expo Go. Sign in on the PC with `npm.cmd exec -w @ridemate/mobile -- expo login`. [Expo device setup guide](https://docs.expo.dev/get-started/set-up-your-environment/)
 
 The phone uses the Metro host for API requests on port 4000 by default. If you use a different port, set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` using that computer's LAN IP. Family links served from a private LAN address work for recipients who can reach that LAN. Do not expose the local HTTP server to the internet. A public deployment needs HTTPS.
 

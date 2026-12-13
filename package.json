@@ -6,9 +6,15 @@
     "apps/*",
     "packages/*"
   ],
+  "overrides": {
+    "@expo/fingerprint": {
+      "minimatch": "11.0.13"
+    }
+  },
   "scripts": {
     "dev:frontend": "npm run start -w @ridemate/mobile --",
     "dev:web": "npm run web -w @ridemate/mobile",
+    "dev:mobile": "npm run start -w @ridemate/mobile -- --go --lan",
     "dev:backend": "npm run dev -w @ridemate/bff",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build:backend": "npm run build -w @ridemate/bff",

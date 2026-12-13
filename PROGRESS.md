@@ -64,7 +64,7 @@ Each criterion is worth 10 marks. Check it once the implementation or diagram ca
 - [x] Caching. Verified the shared Redis offer cache and its 15-second expiry. The in-process cache remains available as a fallback.
 - [x] SQL and NoSQL databases. SQLite integrity and the MongoDB Atlas trip collections were verified.
 - [x] Event streaming and change data capture. Verified delivery of SQLite booking changes to Redis Streams.
-- [x] Automated code checks and security scans. GitHub Actions workflow configured. Local npm audit reported three moderate Expo transitive findings.
+- [x] Automated code checks and security scans. GitHub Actions runs tests and npm audit. Expo's transitive minimatch dependency is pinned to a patched version.
 - [x] Observability and alerting. Cache metrics, integration status, durable outage and recovery records, and optional Slack or Discord webhooks with delivery status.
 - [x] Deployment and scaling architecture diagram
 - [x] Legacy Java SOAP integration diagram
